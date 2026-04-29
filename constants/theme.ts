@@ -8,6 +8,38 @@ import { Platform } from 'react-native';
 const tintColorLight = '#0a7ea4';
 const tintColorDark = '#fff';
 
+export interface ColorTheme {
+  text: string,
+  background: string,
+  transparent: string;
+}
+
+export interface Theme {
+  light: ColorTheme;
+  dark: ColorTheme;
+}
+
+export const theme: Theme = {
+  light: {
+    text: '#202020',
+    background: '#FAFAFA',
+    transparent: "4B",
+  },
+  dark: {
+    text: '#FAFAFA',
+    background: '#202020',
+    transparent: "4B",
+  }
+}
+
+export const colors = {
+  blueGray100: "#CFD8DC",
+  blueGray200: "#B0BEC5",
+  blueGray300: "#90A4AE",
+  blueGray400: "#78909C",
+  blueGray500: "#607D8B",
+}
+
 export const Colors = {
   light: {
     text: '#11181C',
