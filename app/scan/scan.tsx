@@ -82,7 +82,8 @@ export default function ScanScreen() {
                         device={camera} 
                         isActive={isCameraActive} 
                         style={styles.camera}
-                        frameProcessor={frameProcessor}/>
+                        frameProcessor={frameProcessor}
+                        pixelFormat="rgb"/>
                 </View>
             </View>
             <View style={styles.controls}>
