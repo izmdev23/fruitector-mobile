@@ -10,7 +10,8 @@ export default function Button(props: ButtonProps) {
     const styles = StyleSheet.create({
         button: {
             paddingVertical: 8,
-            paddingHorizontal: 16
+            paddingHorizontal: 16,
+            overflow: "hidden"
         }
     })
     

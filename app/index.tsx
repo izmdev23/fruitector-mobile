@@ -1,17 +1,47 @@
-import Button from "@/components/base-button";
-import { useRouter } from "expo-router";
-import { Text } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useEffect, useState } from "react";
+import { Redirect } from "expo-router";
+import * as SecureStore from "expo-secure-store";
+import { View, ActivityIndicator, StyleSheet } from "react-native";
+import { Colors } from "../constants/theme";
 
 export default function MainIndexScreen() {
-    const router = useRouter();
-    
-    return(
-        <SafeAreaView>
-            <Text>Index Screen</Text>
-            <Button onPress={() => router.push("/scan/scan")}>
-                <Text>To Scan Screen</Text>
-            </Button>
-        </SafeAreaView>
-    )
+    const [isLoading, setIsLoading] = useState(true);
+    const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+    useEffect(() => {
+        async function checkAuth() {
+            try {
+                const token = await SecureStore.getItemAsync("access_token");
+                setIsAuthenticated(!!token);
+            } catch (error) {
+                console.error("Auth check failed", error);
+            } finally {
+                setIsLoading(false);
+            }
+        }
+        checkAuth();
+    }, []);
+
+    if (isLoading) {
+        return (
+            <View style={styles.container}>
+                <ActivityIndicator size="large" color={Colors.light.tint} />
+            </View>
+        );
+    }
+
+    if (isAuthenticated) {
+        return <Redirect href="/(tabs)/" />;
+    } else {
+        return <Redirect href="/(auth)/login" />;
+    }
 }
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1, 
+        justifyContent: "center", 
+        alignItems: "center",
+        backgroundColor: Colors.light.background
+    }
+});

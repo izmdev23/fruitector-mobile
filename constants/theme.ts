@@ -32,14 +32,24 @@ export const theme: Theme = {
   }
 }
 
+// dedicated theme colors
 export const colors = {
   blueGray100: "#CFD8DC",
   blueGray200: "#B0BEC5",
   blueGray300: "#90A4AE",
   blueGray400: "#78909C",
   blueGray500: "#607D8B",
+  green100: "#C8E6C9",
+  green200: "#A5D6A7",
+  green300: "#81C784",
+  green400: "#66BB6A",
+  green500: "#4CAF50",
+  yellow500: "#FFEB3B",
+  red500: "#F44336",
+  blue500: "#2196F3",
 }
 
+// dedicated theme
 export const Colors = {
   light: {
     text: '#11181C',
