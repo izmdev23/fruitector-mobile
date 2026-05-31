@@ -5,12 +5,12 @@ import { useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { useCustomAlert } from '../../providers/CustomAlertProvider';
 import { apiClient, getApiBaseUrl } from '../../api/client';
 import { Button } from '../../components/Button';
 import { Colors } from '../../constants/theme';
-import { TokenResponse } from '../../types/api';
 import { useBottomSheetBackHandler } from '../../hooks/useBottomSheetBackHandler';
+import { useCustomAlert } from '../../providers/CustomAlertProvider';
+import { TokenResponse } from '../../types/api';
 
 export default function LoginScreen() {
   const { showAlert } = useCustomAlert();
@@ -70,18 +70,22 @@ export default function LoginScreen() {
     }
 
     setLoading(true);
-    const response = await apiClient<TokenResponse>('/v1/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ username, password }),
-    });
-    setLoading(false);
+    try {
+      const response = await apiClient<TokenResponse>('/v1/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ username, password }),
+        skipAuth: true,
+      });
 
-    if (response.status === 200 && response.data) {
-      await SecureStore.setItemAsync('access_token', response.data.access_token || '');
-      await SecureStore.setItemAsync('refresh_token', response.data.refresh_token || '');
-      router.replace('/(tabs)/');
-    } else {
-      showAlert('Login Failed', response.errorMessage || 'Invalid credentials');
+      if (response.status === 200 && response.data) {
+        await SecureStore.setItemAsync('access_token', response.data.access_token || '');
+        await SecureStore.setItemAsync('refresh_token', response.data.refresh_token || '');
+        router.replace('/(tabs)');
+      } else {
+        showAlert('Login Failed', response.errorMessage || 'Invalid credentials');
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -97,7 +101,7 @@ export default function LoginScreen() {
       if (result.success) {
         const token = await SecureStore.getItemAsync('access_token');
         if (token) {
-          router.replace('/(tabs)/');
+          router.replace('/(tabs)');
         } else {
           showAlert('Notice', 'No previous session found. Please login with password first.');
         }
@@ -111,7 +115,7 @@ export default function LoginScreen() {
         <Ionicons name="settings-outline" size={28} color={Colors.light.tint} />
       </Pressable>
 
-      <Text style={styles.title}>MangoCLS</Text>
+      <Text style={styles.title}>Fruitector</Text>
 
       <BottomSheetModal
         ref={bottomSheetModalRef}

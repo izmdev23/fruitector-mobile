@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, StyleSheet, ScrollView, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
-import { useCustomAlert } from '../../providers/CustomAlertProvider';
 import { useRouter } from 'expo-router';
+import React, { useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
 import { apiClient } from '../../api/client';
-import { Colors } from '../../constants/theme';
 import { Button } from '../../components/Button';
+import { Colors } from '../../constants/theme';
+import { useCustomAlert } from '../../providers/CustomAlertProvider';
 
 export default function RegisterScreen() {
   const { showAlert } = useCustomAlert();
@@ -36,17 +36,21 @@ export default function RegisterScreen() {
     }
 
     setLoading(true);
-    const response = await apiClient<any>('/v1/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(form),
-    });
-    setLoading(false);
+    try {
+      const response = await apiClient<any>('/v1/auth/register', {
+        method: 'POST',
+        body: JSON.stringify(form),
+        skipAuth: true,
+      });
 
-    if (response.status >= 200 && response.status < 300) {
-      showAlert('Success', 'Account created! Please log in.');
-      router.replace('/(auth)/login');
-    } else {
-      showAlert('Registration Failed', response.errorMessage || 'Unknown error occurred');
+      if (response.status >= 200 && response.status < 300) {
+        showAlert('Success', 'Account created! Please log in.');
+        router.replace('/(auth)/login');
+      } else {
+        showAlert('Registration Failed', response.errorMessage || 'Unknown error occurred');
+      }
+    } finally {
+      setLoading(false);
     }
   };
 

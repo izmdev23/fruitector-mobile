@@ -1,8 +1,29 @@
 import * as SecureStore from 'expo-secure-store';
+import { Environment } from '../constants/environment';
+
+const DEFAULT_TIMEOUT_MS = 15000;
+
+const fetchWithTimeout = async (url: string, options: RequestInit, timeoutMs: number) => {
+  if (!timeoutMs || timeoutMs <= 0) {
+    return fetch(url, options);
+  }
+
+  const controller = options.signal ? null : new AbortController();
+  const timeoutId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  const signal = options.signal || controller?.signal;
+
+  try {
+    return await fetch(url, { ...options, signal });
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
+};
 
 export const getApiBaseUrl = async () => {
   const storedUrl = await SecureStore.getItemAsync('api_base_url');
-  return storedUrl || process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000/api';
+  const envUrl = process.env.EXPO_PUBLIC_API_URL;
+  const fallbackUrl = `http://${Environment.API_URL}:${Environment.API_PORT}/api`;
+  return storedUrl || envUrl || fallbackUrl;
 };
 
 let isRefreshing = false;
@@ -14,11 +35,15 @@ const refreshAccessToken = async (): Promise<string | null> => {
 
   try {
     const API_BASE_URL = await getApiBaseUrl();
-    const response = await fetch(`${API_BASE_URL}/v1/auth/refresh`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refresh_token: refreshToken })
-    });
+    const response = await fetchWithTimeout(
+      `${API_BASE_URL}/v1/auth/refresh`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: refreshToken })
+      },
+      DEFAULT_TIMEOUT_MS
+    );
     
     if (response.ok) {
       const data = await response.json();
@@ -51,6 +76,8 @@ export interface ApiResponse<T> {
 interface FetchOptions extends RequestInit {
   params?: Record<string, string>;
   _isRetry?: boolean;
+  timeoutMs?: number;
+  skipAuth?: boolean;
 }
 
 export const apiClient = async <T>(endpoint: string, options: FetchOptions = {}): Promise<ApiResponse<T>> => {
@@ -58,7 +85,7 @@ export const apiClient = async <T>(endpoint: string, options: FetchOptions = {})
   
   const headers = new Headers(options.headers || {});
   headers.set('Content-Type', 'application/json');
-  if (token) {
+  if (token && !options.skipAuth) {
     headers.set('Authorization', `Bearer ${token}`);
   }
 
@@ -71,10 +98,15 @@ export const apiClient = async <T>(endpoint: string, options: FetchOptions = {})
 
   try {
     console.log(`[API Request] ${options.method || 'GET'} ${url}`);
-    const response = await fetch(url, {
-      ...options,
-      headers,
-    });
+    const { params, _isRetry, timeoutMs, skipAuth, ...fetchOptions } = options;
+    const response = await fetchWithTimeout(
+      url,
+      {
+        ...fetchOptions,
+        headers,
+      },
+      timeoutMs ?? DEFAULT_TIMEOUT_MS
+    );
 
     let data;
     const text = await response.text();
@@ -85,7 +117,7 @@ export const apiClient = async <T>(endpoint: string, options: FetchOptions = {})
     }
 
     if (!response.ok) {
-      if (response.status === 401 && !options._isRetry) {
+      if (response.status === 401 && !options._isRetry && !options.skipAuth) {
         if (!isRefreshing) {
           isRefreshing = true;
           refreshPromise = refreshAccessToken().finally(() => {
@@ -138,6 +170,7 @@ export const apiClient = async <T>(endpoint: string, options: FetchOptions = {})
       } as ApiResponse<T>;
     }
   } catch (error: any) {
+    const isTimeout = error?.name === 'AbortError';
     console.error(`\n========== NETWORK ERROR ==========`);
     console.error(`URL: ${options.method || 'GET'} ${url}`);
     console.error(`Error:`, error?.message || error);
@@ -147,7 +180,7 @@ export const apiClient = async <T>(endpoint: string, options: FetchOptions = {})
       status: 500,
       message: 'Network Error',
       data: null,
-      errorMessage: error?.message || 'An unexpected error occurred',
+      errorMessage: isTimeout ? 'Request timed out' : (error?.message || 'An unexpected error occurred'),
     };
   }
 };

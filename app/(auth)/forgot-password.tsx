@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, StyleSheet, Pressable } from 'react-native';
-import { useCustomAlert } from '../../providers/CustomAlertProvider';
 import { useRouter } from 'expo-router';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { apiClient } from '../../api/client';
-import { Colors } from '../../constants/theme';
 import { Button } from '../../components/Button';
+import { Colors } from '../../constants/theme';
+import { useCustomAlert } from '../../providers/CustomAlertProvider';
 
 export default function ForgotPasswordScreen() {
   const { showAlert } = useCustomAlert();
@@ -19,17 +19,21 @@ export default function ForgotPasswordScreen() {
     }
 
     setLoading(true);
-    const response = await apiClient<any>('/v1/auth/forgot-password', {
-      method: 'POST',
-      body: JSON.stringify({ email }),
-    });
-    setLoading(false);
+    try {
+      const response = await apiClient<any>('/v1/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+        skipAuth: true,
+      });
 
-    if (response.status >= 200 && response.status < 300) {
-      showAlert('Success', 'If that email exists, a reset link will be sent to it shortly.');
-      router.back();
-    } else {
-      showAlert('Error', response.errorMessage || 'Failed to request password reset');
+      if (response.status >= 200 && response.status < 300) {
+        showAlert('Success', 'If that email exists, a reset link will be sent to it shortly.');
+        router.back();
+      } else {
+        showAlert('Error', response.errorMessage || 'Failed to request password reset');
+      }
+    } finally {
+      setLoading(false);
     }
   };
 

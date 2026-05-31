@@ -1,14 +1,19 @@
+import { useRouter } from 'expo-router';
+import * as SecureStore from 'expo-secure-store';
 import React, { useEffect, useState } from 'react';
 import {
-  View, Text, TextInput, StyleSheet, Switch, ScrollView, KeyboardAvoidingView, Platform,
+    KeyboardAvoidingView, Platform,
+    ScrollView,
+    StyleSheet, Switch,
+    Text, TextInput,
+    View,
 } from 'react-native';
-import { useCustomAlert } from '../../providers/CustomAlertProvider';
-import * as SecureStore from 'expo-secure-store';
-import { useRouter } from 'expo-router';
 import { getApiBaseUrl } from '../../api/client';
 import { Button } from '../../components/Button';
-import { Colors } from '../../constants/theme';
 import { Card } from '../../components/Card';
+import { Environment } from '../../constants/environment';
+import { Colors } from '../../constants/theme';
+import { useCustomAlert } from '../../providers/CustomAlertProvider';
 
 export default function IpSettingsScreen() {
   const { showAlert } = useCustomAlert();
@@ -27,8 +32,8 @@ export default function IpSettingsScreen() {
         setIpAddress(u.hostname);
         setPort(u.port);
       } catch {
-        setIpAddress('192.168.1.18');
-        setPort('5200');
+        setIpAddress(Environment.API_URL);
+        setPort(Environment.API_PORT);
       }
     });
   }, []);
@@ -48,7 +53,7 @@ export default function IpSettingsScreen() {
 
   const handleReset = async () => {
     await SecureStore.deleteItemAsync('api_base_url');
-    const defaultUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000/api';
+    const defaultUrl = process.env.EXPO_PUBLIC_API_URL || `http://${Environment.API_URL}:${Environment.API_PORT}/api`;
     showAlert('Reset', `API URL reset to default:\n${defaultUrl}`, [
       { text: 'OK', onPress: () => router.back() },
     ]);
